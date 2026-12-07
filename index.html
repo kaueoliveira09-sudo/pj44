@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memória Duelo</title><style>
+:root{--bg:#111;--card:#1c1c1c;--acc:#0cf;--txt:#eee;--mudo:#999;--borda:#0cf;--ok:#3f8;--ruim:#f46;--fonte:"Segoe UI",Arial,sans-serif;--raio:12px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--fonte);min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:2px solid var(--borda)}
+h1{margin:0;font-size:1.25rem;color:var(--acc)}main{max-width:760px;margin:22px auto;padding:0 14px}
+.card{background:var(--card);border:2px solid var(--borda);border-radius:var(--raio);padding:20px;margin-bottom:14px}
+.oculto{display:none!important}
+input{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:2px solid #555;background:#0006;color:var(--txt);font-size:1rem;font-family:inherit}
+button{background:var(--acc);border:0;color:#000;font-weight:700;padding:11px 20px;border-radius:8px;cursor:pointer;font-size:1rem;font-family:inherit}
+button:hover{filter:brightness(1.15)}header button{padding:8px 14px;font-size:.85rem}
+.mudo{color:var(--mudo);font-size:.92rem}.erro{color:var(--ruim)}.destaque{color:var(--acc);font-size:1.1rem;min-height:1.4em}
+.lista{padding-left:20px}.lista li{padding:3px 0}.linha{display:flex;gap:10px}.linha>*{flex:1}
+.overlay{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay .card{max-width:540px;max-height:90vh;overflow:auto;margin:0}
+button.sec{background:#666;color:#fff}.linha h3{margin:4px 0}
+
+:root{--bg:#ffe9a8;--card:#fff;--acc:#ff6f61;--txt:#3b2f63;--mudo:#7a6fa3;--borda:#3b2f63;--fonte:"Comic Sans MS","Chalkboard SE",cursive;--raio:18px}
+body{background:linear-gradient(135deg,#ffe9a8,#ffc2d1 55%,#bde0fe)}h1,h2,h3{color:#3b2f63}h1{font-size:1.5rem}
+.card{border-width:3px;box-shadow:5px 5px 0 #3b2f63}button{color:#fff;box-shadow:3px 3px 0 #3b2f63;border:2px solid #3b2f63}header{background:#fff;border-bottom-width:3px}
+#vez{text-align:center;font-size:1.2rem;font-weight:700}#tabuleiro{display:grid;gap:10px;margin-bottom:14px}
+.carta{aspect-ratio:1;perspective:600px;cursor:pointer;border:0;padding:0;background:none;box-shadow:none}.miolo{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.carta.virada .miolo{transform:rotateY(180deg)}.face{position:absolute;inset:0;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;border-radius:14px;border:3px solid #3b2f63;font-size:clamp(1.4rem,6vw,2.6rem)}
+.frente{background:repeating-linear-gradient(45deg,#ff6f61,#ff6f61 8px,#ff9a8f 8px,#ff9a8f 16px);color:#fff}.verso{background:#fff;transform:rotateY(180deg)}
+.carta.achada .verso{background:var(--cor,#c7f9cc)}#placar{list-style:none;padding:0}#placar li{padding:8px 12px;margin:4px 0;border-radius:10px;border:2px solid #3b2f63}#placar li.atual{font-weight:700;outline:3px solid #ff6f61}</style></head><body>
+<header><h1>🃏 Memória Duelo</h1><button id="btnAjuda">? Ajuda (F1)</button></header>
+<main>
+<section id="login" class="tela card"><h2>Login dos jogadores</h2>
+<p class="mudo">Jogo para 2 jogadores no mesmo aparelho, sem internet. Use um usuário novo para criar a conta ou um existente com a mesma senha. Os dados ficam só neste navegador.</p>
+<div class="linha"><div><h3>Jogador 1</h3><input id="u1" placeholder="Usuário" maxlength="16"><input id="s1" type="password" placeholder="Senha"></div>
+<div><h3>Jogador 2</h3><input id="u2" placeholder="Usuário" maxlength="16"><input id="s2" type="password" placeholder="Senha"></div></div>
+<button id="btnLogin">Entrar</button><p id="erroLogin" class="erro"></p></section>
+<section id="lobby" class="tela card oculto"><h2 id="dupla"></h2><p class="mudo">Objetivo: em turnos, encontre mais pares de cartas que o outro jogador nas 3 fases.</p>
+<button id="btnJogar">Iniciar partida</button> <button id="btnTrocar" class="sec">Trocar jogadores</button>
+<h3>🏆 Ranking (neste aparelho)</h3><ol id="ranking" class="lista"></ol></section>
+<section id="nivel" class="tela card oculto"><h2 id="nivelTit"></h2><p id="nivelTxt" class="destaque"></p></section>
+<section id="jogo" class="tela oculto"><div id="vez" class="card"></div><div id="tabuleiro"></div><ul id="placar" class="card"></ul></section>
+<section id="fimNivel" class="tela card oculto"><h2 id="fimNivelTit"></h2><ul id="fimNivelLista" class="lista"></ul><button id="btnProx">Próxima fase</button></section>
+<section id="final" class="tela card oculto"><h2>🏁 Resultado final</h2><p id="finalMsg" class="destaque"></p><ol id="rankFinal" class="lista"></ol>
+<button id="btnDeNovo">Jogar de novo</button> <button id="btnMenu" class="sec">Voltar ao menu</button></section>
+</main>
+<div id="ajuda" class="overlay oculto"><div class="card"><h2>Como jogar</h2><ul><li><b>Objetivo:</b> achar mais pares de cartas iguais que o rival, nas 3 fases.</li>
+<li><b>Mesmo aparelho:</b> os jogadores se revezam usando o mouse ou o toque. A tela mostra de quem é a vez.</li>
+<li><b>Turno:</b> vire duas cartas. Se forem iguais, o par é seu (+100 pontos) e você joga de novo. Se forem diferentes, elas desviram e a vez passa.</li>
+<li><b>Fases:</b> a fase 1 tem 12 cartas, a 2 tem 16 e a 3 tem 24.</li>
+<li><b>Bônus:</b> quem tiver mais pares na fase ganha +200 pontos (empate: os dois ganham).</li></ul><p class="mudo">F1 abre e fecha esta ajuda em qualquer tela.</p><button id="btnFechar">Entendi</button></div></div>
+<script>
+const GAME='memoria_off';
+
+const $=s=>document.querySelector(s);
+const mem={};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]??null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}};
+const J=(k,d)=>{try{return JSON.parse(LS.get(k))||d}catch(e){return d}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let users=J(GAME+'_u',{}),rank=J(GAME+'_r',{}),nomes=['',''],NE=['',''];
+const tela=id=>{document.querySelectorAll('.tela').forEach(t=>t.classList.add('oculto'));$('#'+id).classList.remove('oculto')};
+const abrirAjuda=()=>$('#ajuda').classList.remove('oculto');
+const fecharAjuda=()=>{$('#ajuda').classList.add('oculto');LS.set(GAME+'_tut','1')};
+const altAjuda=()=>$('#ajuda').classList.contains('oculto')?abrirAjuda():fecharAjuda();
+const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
+const rnd=n=>Math.floor(Math.random()*n);
+function mostrarRanking(){const r=Object.entries(rank).sort((a,b)=>b[1]-a[1]).slice(0,10);$('#ranking').innerHTML=r.length?r.map(x=>`<li>${esc(x[0])}: ${x[1]} pts</li>`).join(''):'<li class="mudo">Ninguém pontuou ainda.</li>'}
+function login(){
+ const n=[$('#u1').value.trim(),$('#u2').value.trim()],s=[$('#s1').value,$('#s2').value],e=$('#erroLogin');
+ for(let i=0;i<2;i++)if(n[i].length<3||n[i].length>16||s[i].length<3){e.textContent=`Jogador ${i+1}: usuário de 3 a 16 caracteres e senha com 3 ou mais.`;return}
+ if(n[0].toLowerCase()===n[1].toLowerCase()){e.textContent='Os dois jogadores precisam ter usuários diferentes.';return}
+ for(let i=0;i<2;i++)if(users[n[i]]&&users[n[i]]!==hash(s[i])){e.textContent=`Jogador ${i+1}: senha incorreta para este usuário.`;return}
+ n.forEach((x,i)=>{if(!users[x])users[x]=hash(s[i])});LS.set(GAME+'_u',JSON.stringify(users));
+ nomes=n;NE=n.map(esc);e.textContent='';$('#dupla').innerHTML=`${NE[0]} (Jogador 1) x ${NE[1]} (Jogador 2)`;
+ mostrarRanking();tela('lobby');if(!LS.get(GAME+'_tut'))abrirAjuda();
+}
+function finalizar(ranking,msg){
+ ranking.forEach(j=>{rank[j.nome]=(rank[j.nome]||0)+j.pontos});LS.set(GAME+'_r',JSON.stringify(rank));
+ $('#finalMsg').textContent=msg||'';$('#rankFinal').innerHTML=ranking.map((j,i)=>`<li>${['🥇','🥈'][i]||''} ${esc(j.nome)}: ${j.pontos} pts</li>`).join('');mostrarRanking();tela('final');
+}
+$('#btnAjuda').onclick=altAjuda;$('#btnFechar').onclick=fecharAjuda;$('#btnLogin').onclick=login;
+$('#btnJogar').onclick=()=>iniciarJogo();$('#btnDeNovo').onclick=()=>iniciarJogo();
+$('#btnTrocar').onclick=()=>tela('login');$('#btnMenu').onclick=()=>{mostrarRanking();tela('lobby')};
+document.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();altAjuda()}if(e.key==='Enter'&&!$('#login').classList.contains('oculto'))login()});
+
+
+const EM=["🐶","🐱","🦊","🐼","🐸","🦁","🐵","🐙","🦋","🐢","🐧","🦄"],NIV=[[6,4],[8,4],[12,6]],COR=['#c7f9cc','#bde0fe'];
+let S={};
+const carta=i=>document.querySelector(`.carta[data-i="${i}"]`);
+function iniciarJogo(){S={nivel:0,pts:[0,0]};novo()}
+function novo(){const [p,cols]=NIV[S.nivel],v=[...EM.slice(0,p),...EM.slice(0,p)];
+ for(let i=v.length-1;i>0;i--){const j=rnd(i+1);[v[i],v[j]]=[v[j],v[i]]}
+ Object.assign(S,{c:v,ach:{},sel:[],pares:[0,0],turno:S.nivel%2,trava:true});
+ $('#nivelTit').textContent=`Fase ${S.nivel+1} de 3`;$('#nivelTxt').textContent=`${v.length} cartas (${p} pares). Objetivo: achar mais pares que o rival.`;
+ const t=$('#tabuleiro');t.style.gridTemplateColumns=`repeat(${cols},1fr)`;t.innerHTML='';
+ v.forEach((_,i)=>{const b=document.createElement('button');b.className='carta';b.dataset.i=i;b.innerHTML='<div class="miolo"><div class="face frente">?</div><div class="face verso"></div></div>';b.onclick=()=>virar(i);t.appendChild(b)});
+ tela('nivel');setTimeout(()=>{S.trava=false;ui();tela('jogo')},2500)}
+function ui(){$('#vez').innerHTML=`🎯 Vez de <b>${NE[S.turno]}</b>. Vire duas cartas.`;
+ $('#placar').innerHTML=NE.map((n,i)=>`<li class="${i===S.turno?'atual':''}" style="background:${COR[i]}">${n}: ${S.pares[i]} pares, ${S.pts[i]} pts</li>`).join('')}
+function virar(i){
+ if(S.trava||S.ach[i]!==undefined||S.sel.includes(i))return;S.sel.push(i);
+ const el=carta(i);el.querySelector('.verso').textContent=S.c[i];el.classList.add('virada');
+ if(S.sel.length<2)return;S.trava=true;const [a,b]=S.sel;
+ if(S.c[a]===S.c[b]){const q=S.turno;S.ach[a]=S.ach[b]=q;S.pts[q]+=100;S.pares[q]++;S.sel=[];
+  [a,b].forEach(x=>{const e=carta(x);e.classList.add('achada');e.style.setProperty('--cor',COR[q])});
+  if(Object.keys(S.ach).length===S.c.length)setTimeout(fimNivel,700);else{S.trava=false;ui()}}
+ else setTimeout(()=>{[a,b].forEach(x=>carta(x).classList.remove('virada'));S.sel=[];S.turno=1-S.turno;S.trava=false;ui()},1300)}
+function fimNivel(){const topo=Math.max(...S.pares),venc=[0,1].filter(i=>S.pares[i]===topo);venc.forEach(i=>{S.pts[i]+=200});
+ $('#fimNivelTit').textContent=venc.length===2?'Empate na fase!':`🏆 ${nomes[venc[0]]} venceu a fase!`;
+ $('#fimNivelLista').innerHTML=NE.map((n,i)=>`<li>${n}: ${S.pares[i]} pares, ${S.pts[i]} pts</li>`).join('');
+ $('#btnProx').textContent=S.nivel<2?'Próxima fase':'Ver resultado final';tela('fimNivel')}
+$('#btnProx').onclick=()=>{if(S.nivel<2){S.nivel++;novo()}else{const o=[0,1].sort((a,b)=>S.pts[b]-S.pts[a]);
+ finalizar(o.map(i=>({nome:nomes[i],pontos:S.pts[i]})),S.pts[0]===S.pts[1]?'Empate!':'Mestre da memória: '+nomes[o[0]])}};
+
+</script></body></html>
